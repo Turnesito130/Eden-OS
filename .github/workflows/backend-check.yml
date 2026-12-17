@@ -2,15 +2,18 @@ name: E.D. Ecosystem backend integration
 
 on:
   push:
-    branches: ["arquitectura/0.1"]
+    branches: ["**"]
     paths:
       - "backend/**"
       - ".github/workflows/backend-check.yml"
   pull_request:
-    branches: ["arquitectura/0.1"]
+    branches: ["**"]
     paths:
       - "backend/**"
       - ".github/workflows/backend-check.yml"
+
+permissions:
+  contents: read
 
 jobs:
   integration:
