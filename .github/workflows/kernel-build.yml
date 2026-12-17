@@ -2,10 +2,10 @@ name: E.D-OS kernel build and boot test
 
 on:
   push:
-    branches: [arquitectura/0.1]
+    branches: ["**"]
     paths: ["kernel/**", ".github/workflows/kernel-build.yml"]
   pull_request:
-    branches: [arquitectura/0.1]
+    branches: ["**"]
     paths: ["kernel/**", ".github/workflows/kernel-build.yml"]
   workflow_dispatch:
 
