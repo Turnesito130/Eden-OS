@@ -2,7 +2,7 @@ name: Eden-OS frontend checks
 
 on:
   push:
-    branches: [arquitectura/0.1]
+    branches: ["**"]
     paths:
       - "index.html"
       - "js/**"
@@ -11,7 +11,7 @@ on:
       - "scripts/**"
       - ".github/workflows/frontend-check.yml"
   pull_request:
-    branches: [arquitectura/0.1]
+    branches: ["**"]
     paths:
       - "index.html"
       - "js/**"
