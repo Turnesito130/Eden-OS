@@ -108,3 +108,8 @@ La prueba host de proceso también verifica aislamiento de memoria: dos espacios
 ### Endurecimiento adicional del ciclo de vida
 
 El scheduler trata `EXITED` como estado terminal: un proceso terminado no puede volver a `READY`, `RUNNING` ni `BLOCKED`. Para volver a ejecutar código se debe reapear el descriptor y crear una tarea nueva con un identificador nuevo. La prueba host de proceso cubre los intentos de resurrección antes de liberar recursos.
+
+
+### EDFS: validación de metadatos al montar
+
+El montaje rechaza entradas de directorio activas con separadores de ruta, bytes de control, nombres vacíos o no terminados, tamaños fuera de límite y nombres duplicados. Esto evita que metadatos corruptos conviertan un nombre de archivo en una ruta interpretable de forma distinta por el VFS. Las pruebas incluyen un registro manipulado con `/` y un registro válido de control. Sigue sin haber journal ni recuperación transaccional ante pérdida de energía.
