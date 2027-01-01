@@ -63,3 +63,81 @@ test("Google ID token validator rejects tokens without exactly three segments", 
     /ID token mal formado/
   );
 });
+
+
+import { generateKeyPairSync, sign as signJwt } from "node:crypto";
+
+const signingKeys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const signingJwk = {
+  ...signingKeys.publicKey.export({ format: "jwk" }),
+  kid: "eden-oidc-test-key", kty: "RSA", use: "sig", alg: "RS256"
+};
+const jwksFetch = async () => ({
+  ok: true,
+  headers: { get: () => "max-age=300" },
+  json: async () => ({ keys: [signingJwk] })
+});
+function signedGoogleToken(overrides = {}, headerOverrides = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const header = { alg: "RS256", kid: "eden-oidc-test-key", ...headerOverrides };
+  const claims = {
+    iss: "https://accounts.google.com",
+    aud: "eden-test-client",
+    sub: "google-subject-123",
+    email: "eden@example.com",
+    email_verified: true,
+    exp: now + 300,
+    iat: now,
+    nonce: "test-nonce",
+    name: "Eden User",
+    picture: "https://example.com/avatar.png",
+    ...overrides
+  };
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const input = encode(header) + "." + encode(claims);
+  return input + "." + signJwt("RSA-SHA256", Buffer.from(input), signingKeys.privateKey).toString("base64url");
+}
+
+test("Google ID token validates RS256 signature and all required OIDC claims", async () => {
+  const identity = await verifyGoogleIdToken(signedGoogleToken(), {
+    clientId: "eden-test-client",
+    expectedNonceHash: sha256("test-nonce"),
+    fetchImpl: jwksFetch
+  });
+  assert.equal(identity.issuer, "https://accounts.google.com");
+  assert.equal(identity.subject, "google-subject-123");
+  assert.equal(identity.email, "eden@example.com");
+  assert.equal(identity.emailVerified, true);
+  assert.equal(identity.picture, "https://example.com/avatar.png");
+});
+
+test("Google ID token rejects wrong issuer, audience, nonce, expiry and unverified email", async t => {
+  const invalid = [
+    ["issuer", { iss: "https://attacker.example" }],
+    ["audience", { aud: "another-client" }],
+    ["nonce", { nonce: "wrong-nonce" }],
+    ["expiry", { exp: Math.floor(Date.now() / 1000) - 1 }],
+    ["email verification", { email_verified: false }],
+    ["authorized party", { aud: ["eden-test-client", "other-client"], azp: "other-client" }]
+  ];
+  for (const [label, claims] of invalid) {
+    await t.test(label, async () => {
+      await assert.rejects(verifyGoogleIdToken(signedGoogleToken(claims), {
+        clientId: "eden-test-client",
+        expectedNonceHash: sha256("test-nonce"),
+        fetchImpl: jwksFetch
+      }), /credenciales verificadas/);
+    });
+  }
+});
+
+test("Google profile picture must be HTTPS and cannot contain embedded credentials", async () => {
+  const identity = await verifyGoogleIdToken(signedGoogleToken({
+    picture: "http://user:pass@example.com/avatar.png"
+  }), {
+    clientId: "eden-test-client",
+    expectedNonce: "test-nonce",
+    fetchImpl: jwksFetch
+  });
+  assert.equal(identity.picture, null);
+});

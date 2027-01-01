@@ -45,7 +45,7 @@
     'Eden Connect': frame('Eden Connect', './connect.html'),
     'Eden Ecosystem': frame('Eden Ecosystem', './apps/ecosystem.html'),
     'E-Taber': frame('E-Taber', './apps/etaber.html'),
-    'Navegador': '<p class="window-note">Busca en Internet como en un buscador normal. Escribe una pregunta, tema o dirección web y pulsa Enter. Los resultados se abrirán en una pestaña del navegador del dispositivo.</p><form data-browser-form class="freedom-form"><label>¿Qué quieres buscar?</label><input name="query" type="search" required maxlength="2048" autocomplete="off" placeholder="Busca en Internet o escribe una web…"><label>Motor de búsqueda</label><select name="engine"><option value="https://www.google.com/search?q=">Google</option><option value="https://www.bing.com/search?q=">Bing</option><option value="https://duckduckgo.com/?q=">DuckDuckGo</option></select><button type="submit">Buscar en Internet ↗</button></form><div class="freedom-shortcuts"><span class="window-note">Accesos rápidos</span><button type="button" data-browser-url="https://www.youtube.com/">YouTube</button><button type="button" data-browser-url="https://www.wikipedia.org/">Wikipedia</button><button type="button" data-browser-url="https://www.tiktok.com/">TikTok</button><button type="button" data-browser-url="https://www.instagram.com/">Instagram</button></div><p class="window-note" data-browser-status aria-live="polite">Google está seleccionado. Puedes cambiar el buscador cuando quieras.</p>',
+    'Navegador': '<div class="google-home" style="display:flex;flex-direction:column;height:100%;min-height:0"><div class="google-native-toolbar" style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:0 0 12px;border-bottom:1px solid #eceef1;margin-bottom:12px"><button type="button" data-google-action="back" title="Atrás">←</button><button type="button" data-google-action="forward" title="Adelante">→</button><button type="button" data-google-action="reload" title="Recargar">↻</button><strong style="font-size:13px;margin:0 5px">Navegador Eden</strong><button type="button" data-google-url="https://www.google.com/">Google</button><button type="button" data-google-url="https://www.youtube.com/">YouTube</button><button type="button" data-google-url="https://www.wikipedia.org/">Wikipedia</button></div><div data-google-web-surface style="position:relative;flex:1;min-height:160px;background:#fff;border:1px solid #e6e9ee;border-radius:12px;overflow:hidden"><p class="window-note" style="padding:18px">El navegador se abrirá en esta superficie en Eden para Windows; en otros dispositivos se utilizará el navegador del sistema.</p></div><form data-google-search class="freedom-form"><label>Buscar en Internet</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select name="engine" aria-label="Motor de búsqueda"><option value="google">Google</option><option value="bing">Bing</option><option value="duckduckgo">DuckDuckGo</option></select><input name="query" type="search" required maxlength="2048" autocomplete="off" placeholder="Escribe una búsqueda…" style="flex:1;min-width:160px"><button type="submit">Buscar ↗</button></div></form><form data-google-address class="freedom-form"><label>Dirección web (HTTPS)</label><input name="address" type="text" required maxlength="2048" autocomplete="url" placeholder="https://www.ejemplo.com"><button type="submit">Ir a la página ↗</button></form><div class="google-recent"><strong>Últimas páginas abiertas</strong><div data-google-recent class="window-note">Todavía no has abierto ninguna página.</div></div><p class="window-note" data-google-status aria-live="polite">Navegador listo. Las páginas requieren conexión a Internet.</p></div>',
     'Eden Freedom': '<p class="window-note">Busca en Internet o abre directamente una dirección. Los sitios se abren en una pestaña del navegador; el inicio de sesión lo realiza el propio sitio.</p><form data-freedom-search class="freedom-form"><label>Buscar o escribir una dirección</label><input name="q" type="search" required maxlength="240" placeholder="Ej.: TikTok, noticias o tiktok.com"><label>Buscador para búsquedas de texto</label><select name="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select><button type="submit">Buscar / abrir</button></form><div class="freedom-shortcuts"><span class="window-note">Accesos directos</span><button type="button" data-freedom-site="https://www.tiktok.com/">TikTok</button><button type="button" data-freedom-site="https://www.youtube.com/">YouTube</button><button type="button" data-freedom-site="https://www.instagram.com/">Instagram</button><button type="button" data-freedom-site="https://www.wikipedia.org/">Wikipedia</button></div><form data-freedom-download class="freedom-form"><label>Abrir un enlace</label><input name="url" type="text" required maxlength="2048" placeholder="https://sitio.com"><button type="submit">Abrir sitio / archivo</button></form><p class="window-note">Escribe tu contraseña únicamente en la página oficial. Eden-OS nunca te la pedirá ni puede retirar bloqueos impuestos por el navegador, la red o el administrador del dispositivo.</p><p class="window-note" data-freedom-message aria-live="polite">Listo para abrir sitios y búsquedas.</p>',
     'Asistente Eden': '<p class="window-note"><strong>El asistente Eden aún no está conectado.</strong></p><p class="window-note">No voy a simular una inteligencia artificial ni afirmar que razona cuando todavía no existe un motor propio integrado. Esta ventana queda preparada para una futura integración.</p>',
     'Terminal': '<p class="window-note">Terminal experimental del escritorio. No ejecuta comandos del sistema ni programas nativos.</p><div data-terminal-output style="background:#111827;color:#d7e3ff;border-radius:10px;padding:12px;min-height:180px;max-height:260px;overflow:auto;font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap"></div><form data-terminal-form style="display:flex;gap:8px;margin-top:10px"><input aria-label="Comando" maxlength="512" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;padding:10px;border:1px solid #dce2eb;border-radius:9px" placeholder="Escribe help…"><button type="submit">Ejecutar</button></form>',
@@ -53,11 +53,17 @@
     'Notificaciones': '<div class="notification-toolbar"><p class="window-note">Avisos recientes de este navegador.</p><button type="button" class="window-control" data-clear-notifications>Limpiar</button></div><div data-notification-list></div>'
   };
 
+  function activeWebWindow() {
+    return ['Google', 'Navegador'].map(name => windows.get(name))
+      .filter(win => win && !win.hidden)
+      .sort((a, b) => Number(b.style.zIndex) - Number(a.style.zIndex))[0] || null;
+  }
+
   function postNativeGoogle(action, extra = {}) {
     const bridge = window.chrome?.webview;
     if (!bridge || typeof bridge.postMessage !== 'function') return false;
-    const google = windows.get('Google');
-    const surface = google?.querySelector('[data-google-web-surface]');
+    const browser = activeWebWindow();
+    const surface = browser?.querySelector('[data-google-web-surface]');
     const rect = surface?.getBoundingClientRect();
     bridge.postMessage({
       type: 'eden-google-surface',
@@ -74,10 +80,10 @@
   function syncNativeGoogleSurface() {
     const bridge = window.chrome?.webview;
     if (!bridge || typeof bridge.postMessage !== 'function') return;
-    const google = windows.get('Google');
+    const browser = activeWebWindow();
     const visible = [...windows.values()].filter(win => !win.hidden);
     const active = visible.sort((a, b) => Number(b.style.zIndex) - Number(a.style.zIndex))[0];
-    if (!google || google.hidden || active !== google) {
+    if (!browser || active !== browser) {
       bridge.postMessage({ type: 'eden-google-surface', action: 'hide' });
       return;
     }
@@ -118,14 +124,14 @@
       const left = Math.max(0, Math.min(window.innerWidth - 140, drag.left + event.clientX - drag.x));
       const top = Math.max(0, Math.min(window.innerHeight - 90, drag.top + event.clientY - drag.y));
       win.style.left = left + 'px'; win.style.top = top + 'px'; win.style.transform = 'none';
-      if (win.dataset.appWindow === 'Google') syncNativeGoogleSurface();
+      if (['Google', 'Navegador'].includes(win.dataset.appWindow)) syncNativeGoogleSurface();
     });
     const stop = () => { drag = null; };
     bar.addEventListener('pointerup', stop);
     bar.addEventListener('pointercancel', stop);
   }
 
-  function bindGoogle(root) {
+  function bindGoogle(root, { compact = true } = {}) {
     const searchForm = root.querySelector('[data-google-search]');
     const addressForm = root.querySelector('[data-google-address]');
     const status = root.querySelector('[data-google-status]');
@@ -133,14 +139,18 @@
     if (!searchForm || !addressForm || !status) return;
     const nativeMode = !!window.chrome?.webview;
     const nativeSurface = root.querySelector('[data-google-web-surface]');
-    if (nativeMode) {
+    if (nativeMode && compact) {
       searchForm.hidden = true;
       addressForm.hidden = true;
       const recentBlock = root.querySelector('.google-recent');
       if (recentBlock) recentBlock.hidden = true;
-      status.textContent = 'Google se está mostrando dentro de Eden. Las páginas y sesiones las gestiona el motor web de Windows.';
+      status.textContent = 'Google se muestra dentro de Eden. Las páginas y sesiones las gestiona el motor web de Windows.';
+    } else if (nativeMode) {
+      status.textContent = 'Navegador integrado de Eden. Solo se permiten páginas HTTPS; los permisos de sitios están bloqueados por defecto.';
     } else if (nativeSurface) {
       nativeSurface.hidden = true;
+      root.querySelectorAll('[data-google-action]').forEach(button => { button.hidden = true; });
+      if (!compact) status.textContent = 'En este dispositivo, los sitios se abren en el navegador del sistema.';
     }
     const HISTORY_KEY = 'eden-google-recent-v1';
     let history = [];
@@ -201,15 +211,24 @@
         try {
           const candidate = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
           const parsed = new URL(candidate);
-          if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname.includes('.')) throw new Error('URL no válida');
+          if (parsed.protocol !== 'https:' || !parsed.hostname.includes('.') || parsed.username || parsed.password) throw new Error('Usa una dirección HTTPS válida, sin usuario ni contraseña.');
           destination = parsed.href;
           label = parsed.hostname;
-        } catch (_) { status.textContent = 'La dirección no es válida. Usa una dirección http o https.'; return; }
+        } catch (_) { status.textContent = 'La dirección no es válida. Usa una dirección HTTPS.'; return; }
       } else if (/^https?:\/\//i.test(raw)) {
         destination = raw;
       } else {
-        destination = 'https://www.google.com/search?q=' + encodeURIComponent(raw);
-        label = 'Google: ' + raw;
+        const engine = searchForm.querySelector('[name="engine"]')?.value || 'google';
+        const searchBases = {
+          google: 'https://www.google.com/search?q=',
+          bing: 'https://www.bing.com/search?q=',
+          duckduckgo: 'https://duckduckgo.com/?q='
+        };
+        if (!Object.prototype.hasOwnProperty.call(searchBases, engine)) {
+          status.textContent = 'Motor de búsqueda no válido.'; return;
+        }
+        destination = searchBases[engine] + encodeURIComponent(raw);
+        label = engine.charAt(0).toUpperCase() + engine.slice(1) + ': ' + raw;
       }
       openPage(destination, label);
     }
@@ -224,6 +243,9 @@
     });
     root.querySelectorAll('[data-google-url]').forEach(button => {
       button.addEventListener('click', () => launch(button.dataset.googleUrl, button.textContent.trim()));
+    });
+    root.querySelectorAll('[data-google-action]').forEach(button => {
+      button.addEventListener('click', () => postNativeGoogle(button.dataset.googleAction));
     });
     renderHistory();
     if (nativeMode) postNativeGoogle('show', { url: 'https://www.google.com/' });
@@ -259,8 +281,8 @@
         try {
           const candidate = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
           const parsed = new URL(candidate);
-          if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname.includes('.')) {
-            showStatus('La dirección no es válida.'); return;
+          if (parsed.protocol !== 'https:' || !parsed.hostname.includes('.') || parsed.username || parsed.password) {
+            showStatus('Usa una dirección HTTPS válida, sin usuario ni contraseña.'); return;
           }
           destination = parsed.href;
         } catch (_) { showStatus('No se reconoce esa dirección web.'); return; }
@@ -307,14 +329,13 @@
     layer.append(win); windows.set(name, win);
     restoreGeometry(win, name);
     document.dispatchEvent(new CustomEvent('ed-os:window-opened', { detail: { name, element: win } }));
-    if (name === 'Google') {
-      bindGoogle(win);
+    if (name === 'Google' || name === 'Navegador') {
+      bindGoogle(win, { compact: name === 'Google' });
       if (typeof ResizeObserver !== 'undefined') {
         win._edenGoogleResizeObserver = new ResizeObserver(syncNativeGoogleSurface);
         win._edenGoogleResizeObserver.observe(win);
       }
     }
-    if (name === 'Navegador') bindBrowser(win);
     makeDraggable(win, win.querySelector('.window-head'));
     win.addEventListener('pointerdown', () => focus(win));
     win.addEventListener('pointerup', () => saveGeometry(win));

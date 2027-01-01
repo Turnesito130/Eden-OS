@@ -58,3 +58,13 @@ Rama de trabajo: `arquitectura/0.1`. Mantener `main` sin cambios durante esta et
 ## Endurecimiento técnico 0.2
 
 - [Plan de endurecimiento técnico](docs/ENDURECIMIENTO_TECNICO_0.2.md): auditoría de las áreas difíciles, límites actuales, hitos y criterios de aceptación para kernel, memoria, drivers, almacenamiento, seguridad, red, interfaz, compatibilidad y nube.
+
+
+## Mejoras de seguridad y navegación (rama security/defense-in-depth-v1)
+
+- El acceso con contraseña usa una verificación scrypt de trabajo comparable incluso si el correo no existe o el hash guardado está malformado; se limita por IP y por identificador de cuenta seudonimizado. Los limitadores actuales son locales a cada proceso, no una defensa distribuida.
+- El puente de acceso Google solo acepta mensajes del popup abierto por la propia página y del origen HTTPS exacto de la API. La respuesta de sesión se valida antes de mantener el token en memoria.
+- Google OIDC valida firma RS256, claves JWKS, emisor, audiencia, azp, expiración, emisión, nonce y correo verificado. Las imágenes de perfil solo aceptan HTTPS sin credenciales.
+- La superficie de navegación de Windows usa WebView2; ahora Google y Navegador comparten controles de atrás/adelante/recargar, búsqueda por Google/Bing/DuckDuckGo y barra de dirección. La navegación externa exige HTTPS y las peticiones de cámara, micrófono, ubicación y notificaciones se deniegan hasta que exista una interfaz real de permisos.
+- En Chromebook y en la versión web, el navegador sigue abriendo los sitios en el navegador del dispositivo; no se puede incrustar cualquier web externa de forma fiable por las restricciones de los propios sitios. WebView2 solo corresponde al host experimental de Windows.
+- Estos cambios siguen siendo experimentales. El backend no está desplegado, el inicio con Google requiere secretos y URLs OAuth configurados en servidor y el host Windows necesita prueba manual. No introducir contraseñas reales ni datos personales hasta completar despliegue y revisión independiente.

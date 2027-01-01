@@ -64,27 +64,27 @@ export async function exchangeGoogleAuthorizationCode({ code, clientId, clientSe
   return tokens;
 }
 
-let jwksCache = { expiresAt: 0, keys: [] };
-async function googleJwks() {
-  if (jwksCache.expiresAt > Date.now()) return jwksCache.keys;
-  const response = await fetch(GOOGLE_JWKS_URL, { signal: AbortSignal.timeout(10000) });
+let jwksCache = { expiresAt: 0, keys: [], fetchImpl: null };
+async function googleJwks(fetchImpl = fetch) {
+  if (jwksCache.fetchImpl === fetchImpl && jwksCache.expiresAt > Date.now()) return jwksCache.keys;
+  const response = await fetchImpl(GOOGLE_JWKS_URL, { signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("No se pudieron obtener las claves públicas de Google.");
   const data = await response.json();
   if (!Array.isArray(data.keys)) throw new Error("Formato JWKS de Google no válido.");
   const cacheControl = response.headers.get("cache-control") || "";
   const maxAge = Number(cacheControl.match(/max-age=(\d+)/)?.[1] || 300);
-  jwksCache = { keys: data.keys, expiresAt: Date.now() + Math.min(maxAge, 3600) * 1000 };
+  jwksCache = { keys: data.keys, expiresAt: Date.now() + Math.min(maxAge, 3600) * 1000, fetchImpl };
   return jwksCache.keys;
 }
 
-export async function verifyGoogleIdToken(idToken, { clientId, expectedNonce, expectedNonceHash, now = Date.now() }) {
+export async function verifyGoogleIdToken(idToken, { clientId, expectedNonce, expectedNonceHash, now = Date.now(), fetchImpl = fetch }) {
   if (typeof idToken !== "string" || idToken.length > 12000) throw new Error("ID token no válido.");
   const parts = idToken.split(".");
   if (parts.length !== 3) throw new Error("ID token mal formado.");
   const header = decodePart(parts[0]);
   const claims = decodePart(parts[1]);
   if (header.alg !== "RS256" || typeof header.kid !== "string") throw new Error("Algoritmo de ID token no permitido.");
-  const key = (await googleJwks()).find(item => item.kid === header.kid && item.kty === "RSA" && item.use === "sig");
+  const key = (await googleJwks(fetchImpl)).find(item => item.kid === header.kid && item.kty === "RSA" && item.use === "sig");
   if (!key) throw new Error("Clave de firma de Google desconocida.");
   const publicKey = createPublicKey({ key, format: "jwk" });
   const validSignature = verifySignature(
@@ -98,22 +98,31 @@ export async function verifyGoogleIdToken(idToken, { clientId, expectedNonce, ex
   const nowSeconds = Math.floor(now / 1000);
   if (!GOOGLE_ISSUERS.has(claims.iss) ||
       !audience.includes(clientId) ||
+      (claims.azp !== undefined && (typeof claims.azp !== "string" || claims.azp !== clientId)) ||
       (audience.length > 1 && claims.azp !== clientId) ||
       !Number.isFinite(claims.exp) || claims.exp <= nowSeconds ||
       !Number.isFinite(claims.iat) || claims.iat > nowSeconds + 60 ||
       claims.iat < nowSeconds - 3600 ||
-      !(expectedNonceHash ? sha256(String(claims.nonce || "")) === expectedNonceHash : safeEqualText(claims.nonce, expectedNonce)) ||
-      typeof claims.sub !== "string" || claims.sub.length < 1 ||
-      typeof claims.email !== "string" || claims.email.length > 254 ||
+      !(expectedNonceHash ? safeEqualText(sha256(String(claims.nonce || "")), expectedNonceHash) : safeEqualText(claims.nonce, expectedNonce)) ||
+      typeof claims.sub !== "string" || claims.sub.length < 1 || claims.sub.length > 255 ||
+      typeof claims.email !== "string" || claims.email.length < 3 || claims.email.length > 254 ||
       claims.email_verified !== true) {
     throw new Error("Las credenciales verificadas de Google no cumplen los requisitos.");
+  }
+  let picture = null;
+  if (typeof claims.picture === "string") {
+    try {
+      const candidate = new URL(claims.picture);
+      if (candidate.protocol === "https:" && !candidate.username && !candidate.password)
+        picture = candidate.toString();
+    } catch { /* Ignore malformed profile image URLs. */ }
   }
   return {
     issuer: claims.iss === "accounts.google.com" ? "https://accounts.google.com" : claims.iss,
     subject: claims.sub,
     email: claims.email.trim().toLowerCase(),
     emailVerified: true,
-    name: typeof claims.name === "string" ? claims.name.slice(0, 120) : null,
-    picture: typeof claims.picture === "string" ? claims.picture : null
+    name: typeof claims.name === "string" ? claims.name.trim().slice(0, 120) : null,
+    picture
   };
 }
