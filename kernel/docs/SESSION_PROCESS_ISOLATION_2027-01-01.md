@@ -19,58 +19,52 @@ Raise the kernel score by completing a real, testable process lifecycle that cor
 
 We do **not** claim a full multi-process OS. We claim measurable progress on the foundation required by the master specification.
 
-## Current verified capabilities (inherited from base branch)
+## What landed in this branch
 
-- `edos_paging_create_user_space` — independent PML4, private lower half, shared kernel upper half (USER bit cleared).
-- `edos_paging_copy_from_user` / `edos_paging_copy_to_user` — full walk with PRESENT + USER (+ WRITE) checks; rejects kernel addresses and non-user pages.
-- `edos_paging_release_user_tables` — frees only private page-table pages; leaf frames remain caller-owned (documented).
-- Syscall path (`int 0x80`) with range validation and chunked safe copy for `WRITE`.
-- Smoke test that enters Ring 3, performs `GETPID` + `WRITE` + `EXIT`, and releases user tables.
-- Scheduler with create / set-state / pick / switch / block / wake / interrupt-frame preparation.
+- `kernel/include/process.h` and `kernel/src/process.c`: `edos_process_t` links a scheduler task id to an optional user paging space.
+- `edos_process_reap` refuses to tear down a task that is still `RUNNING`. Otherwise it marks the task `EXITED` and, when `owns_user_space` is set, calls `edos_paging_release_user_tables`.
+- `kernel/Makefile` links `process.o`.
+- `kernel/tests/process_test.c` covers kernel-only create/reap and user-space table release.
+
+## Local verification (not GitHub Actions)
+
+Command:
+
+```sh
+gcc -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include \
+  kernel/src/context.c kernel/src/context.S kernel/src/scheduler.c \
+  kernel/src/paging.c kernel/src/process.c kernel/tests/process_test.c \
+  -o /tmp/ed-os-process-test && /tmp/ed-os-process-test
+```
+
+Result: `PROCESS_TESTS_OK` (exit 0). This does not rerun the QEMU BIOS/UEFI smoke tests.
 
 ## Explicit limits (honest)
 
-- No first-class `edos_process_t` structure yet that owns both a task and a paging space.
-- `edos_task_reap` does not yet know about or free a process address space.
+- The Ring 3 boot smoke test does not yet create an `edos_process_t`. The new API is not on the hot path.
 - No concurrent multi-process isolation test (two user CR3s, one must not be able to read the other).
 - No demand paging, no page-fault recovery, no FPU/SIMD context, no SMP.
 - Scheduler preemption is still primarily ring-0 oriented.
+- The kernel CI workflow only runs on `arquitectura/0.1`. This branch has not been proven by that workflow.
 
-## Acceptance criteria for this session
+## Acceptance criteria
 
-### Minimum (must have)
+### Minimum
 
-- [ ] Clear documentation of the process lifecycle contract (this file + updates to kernel/README.md).
-- [ ] A process structure (or equivalent) that associates a scheduler task with an `edos_paging_space_t`.
-- [ ] On successful `reap` of an exited user process, private page tables are released via `edos_paging_release_user_tables`.
-- [ ] Existing unit tests and QEMU smoke paths continue to pass (no regression).
+- [x] Clear documentation of the process lifecycle contract (this file).
+- [x] A process structure that associates a scheduler task with an `edos_paging_space_t`.
+- [x] On successful reap of a non-running user process, private page tables are released via `edos_paging_release_user_tables` (host test).
+- [ ] Existing unit tests and QEMU smoke paths continue to pass on CI (not run on this branch).
 
 ### Stretch
 
-- [ ] Simple isolation test: two user processes, process A cannot successfully `copy_from_user` from process B’s private pages.
-- [ ] Updated score justification (kernel from ~4.5 toward 5.5+ with evidence).
-
-## Files expected to change
-
-- `kernel/include/` — possible new `process.h` or extensions to `scheduler.h` / `paging.h`
-- `kernel/src/` — lifecycle integration, possible small helpers
-- `kernel/tests/` — new or extended tests
-- `kernel/README.md` — honest status update
-- `kernel/docs/` — this session note + any design notes
-
-## Rules for this branch
-
-- No changes to `main`.
-- No destructive rewrites of working scheduler or paging code.
-- Every functional change must be accompanied by a test or an explicit justification why a test is not yet possible.
-- ChatGPT reviews architecture and test design; Grok implements and reports results.
+- [ ] Isolation test: process A cannot `copy_from_user` from process B's private pages.
+- [ ] Wire the Ring 3 smoke path to `edos_process_create` / `edos_process_reap`.
+- [ ] Updated score justification after CI evidence.
 
 ## Next concrete code step
 
-1. Introduce a minimal process descriptor that links task ID + paging space.
-2. Extend reap path to release user tables when the process owns one.
-3. Keep the existing smoke test green.
+1. Host test with two user spaces: copy from the other process's private VA must fail.
+2. Only then attach the descriptor to the existing Ring 3 smoke path.
 
----
-
-**Status at creation of this file:** analysis complete, branch created, documentation of current reality written. Implementation of the process descriptor begins next.
+**Kernel score remains about 4.5 / 10** until the isolation test and CI evidence exist. The new code is a foundation, not a finished process model.
