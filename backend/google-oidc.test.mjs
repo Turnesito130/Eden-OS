@@ -65,7 +65,7 @@ test("Google ID token validator rejects tokens without exactly three segments", 
 });
 
 
-import { generateKeyPairSync, createPublicKey, sign as signJwt } from "node:crypto";
+import { generateKeyPairSync, sign as signJwt } from "node:crypto";
 
 const signingKeys = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const signingJwk = {
