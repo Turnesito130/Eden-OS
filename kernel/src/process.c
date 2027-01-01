@@ -60,8 +60,9 @@ int edos_process_reap(edos_process_table_t *table,
     edos_process_t *proc = edos_process_find_by_task(table, task_id);
     if (!proc) return 0;
 
-    /* Prefer the task to be EXITED before we tear down its address space. */
-    if (scheduler && scheduler->initialized) {
+    /* Destructive cleanup requires an explicit EXITED state from the scheduler. */
+    if (scheduler) {
+        if (!scheduler->initialized) return 0;
         edos_task_t *task = (edos_task_t *)0;
         for (unsigned int i = 0; i < EDOS_SCHEDULER_MAX_TASKS; ++i) {
             if (scheduler->tasks[i].id == task_id &&
@@ -70,16 +71,8 @@ int edos_process_reap(edos_process_table_t *table,
                 break;
             }
         }
-        if (task) {
-            if (task->state == EDOS_TASK_RUNNING) return 0; /* still running */
-            if (task->state != EDOS_TASK_EXITED) {
-                /* Force EXITED so the slot can be reused by the scheduler. */
-                if (!edos_task_set_state(scheduler, task_id, EDOS_TASK_EXITED))
-                    return 0;
-            }
-            if (scheduler->current_id == task_id)
-                scheduler->current_id = 0;
-        }
+        if (!task || task->state != EDOS_TASK_EXITED ||
+            scheduler->current_id == task_id) return 0;
     }
 
     if (proc->owns_user_space && proc->user_space) {
@@ -89,6 +82,8 @@ int edos_process_reap(edos_process_table_t *table,
         proc->user_space = (edos_paging_space_t *)0;
         proc->owns_user_space = 0;
     }
+
+    if (scheduler && !edos_task_reap(scheduler, task_id)) return 0;
 
     proc->task_id = 0;
     proc->user_space = (edos_paging_space_t *)0;
