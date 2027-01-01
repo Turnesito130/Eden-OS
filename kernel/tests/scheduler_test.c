@@ -32,6 +32,18 @@ static void cooperative_b(void) {
 int main(void) {
     edos_scheduler_t s;
     edos_scheduler_init(&s);
+    /* ID wrap must skip identifiers that are still owned by live tasks. */
+    edos_scheduler_t wrap;
+    edos_scheduler_init(&wrap);
+    ed_u64 wrap_first = edos_task_create(&wrap, task_a, 0);
+    assert(wrap_first == 1U);
+    wrap.next_id = ~0ULL;
+    ed_u64 wrap_last = edos_task_create(&wrap, task_b, 0);
+    ed_u64 wrap_after = edos_task_create(&wrap, task_a, 0);
+    assert(wrap_last == ~0ULL);
+    assert(wrap_after == 2U);
+    assert(edos_scheduler_validate(&wrap));
+
     assert(edos_scheduler_validate(&s));
     ed_u64 a = edos_task_create(&s, task_a, (void *)1);
     ed_u64 b = edos_task_create(&s, task_b, (void *)2);
