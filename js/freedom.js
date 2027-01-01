@@ -7,7 +7,7 @@
     try {
       const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : 'https://' + raw;
       const url = new URL(candidate);
-      if (!['https:', 'http:'].includes(url.protocol) || !url.hostname.includes('.')) return null;
+      if (url.protocol !== 'https:' || !url.hostname.includes('.') || url.username || url.password) return null;
       return url;
     } catch (_) { return null; }
   };
