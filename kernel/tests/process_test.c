@@ -46,6 +46,11 @@ int main(void) {
     assert(edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_BLOCKED));
     assert(!edos_process_reap(&table, &scheduler, kernel_task, 0, 0));
     assert(edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_EXITED));
+    assert(edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_EXITED));
+    /* EXITED tasks cannot be resurrected into runnable or blocked states. */
+    assert(!edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_READY));
+    assert(!edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_RUNNING));
+    assert(!edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_BLOCKED));
     assert(edos_process_reap(&table, &scheduler, kernel_task, 0, 0));
     assert(!edos_process_find_by_task(&table, kernel_task));
     assert(!edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_READY));
@@ -100,6 +105,8 @@ int main(void) {
     assert(!edos_process_reap(&table, &scheduler, user_task, free_page, 0));
     assert(user_space.initialized);
     assert(edos_task_set_state(&scheduler, user_task, EDOS_TASK_EXITED));
+    assert(!edos_task_set_state(&scheduler, user_task, EDOS_TASK_READY));
+    assert(!edos_task_set_state(&scheduler, user_task, EDOS_TASK_RUNNING));
 
     freed_pages = 0;
     assert(edos_process_reap(&table, &scheduler, user_task, free_page, 0));
