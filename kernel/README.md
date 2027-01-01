@@ -113,3 +113,8 @@ El scheduler trata `EXITED` como estado terminal: un proceso terminado no puede 
 ### EDFS: validación de metadatos al montar
 
 El montaje rechaza entradas de directorio activas con separadores de ruta, bytes de control, nombres vacíos o no terminados, tamaños fuera de límite y nombres duplicados. Esto evita que metadatos corruptos conviertan un nombre de archivo en una ruta interpretable de forma distinta por el VFS. Las pruebas incluyen un registro manipulado con `/` y un registro válido de control. Sigue sin haber journal ni recuperación transaccional ante pérdida de energía.
+
+
+### Scheduler: identificadores resistentes al desbordamiento
+
+La asignación de IDs de tarea ahora busca un identificador que no esté asociado a ninguna tarea activa, incluso cuando el contador de 64 bits desborda y vuelve a empezar. La prueba fuerza el contador cerca de `UINT64_MAX` y verifica que no se reutilice el ID 1 mientras siga ocupado. Esto protege las referencias de procesos frente a una colisión tras un wraparound; no sustituye un mecanismo de sincronización SMP.
