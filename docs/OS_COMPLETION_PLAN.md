@@ -78,3 +78,33 @@ This document is the engineering plan for turning the current kernel and service
 - Separate code implemented, CI passed, QEMU-tested and physical-hardware-tested.
 - Never award a 10/10 while a gate above is open.
 - "Complete" means the relevant exit gate passes, not merely that a module compiles.
+
+
+## Estado de integración actualizado — 2027-01-01
+
+Este apartado complementa el inventario anterior. Las ramas son propuestas separadas; su existencia no significa que estén integradas en `arquitectura/0.1` ni en `main`.
+
+### Cambios recientes y propuestas abiertas
+
+- **PR #3 — aislamiento de memoria de usuario:** base de la línea Ring 3. La documentación de la rama `kernel/process-isolation-session-2027-01-01` registra una prueba de humo `int 0x80` en QEMU BIOS/UEFI con copia validada de memoria de usuario. Sigue siendo una prueba de humo, no un scheduler de múltiples procesos Ring 3.
+- **PR #11 — ciclo de vida de procesos:** rama `kernel/process-isolation-session-2027-01-01`, apilada sobre `kernel/address-space-isolation-v2`. Añade tabla de procesos, reaping condicionado a EXITED, liberación de tablas privadas y pruebas host de aislamiento entre dos espacios. Se ha endurecido EXITED como estado terminal. PR en borrador; CI de los últimos cambios todavía debe terminar.
+- **PR #8 — ciclo de vida de tareas:** rama anterior `kernel/process-lifecycle-v1`; revisar solapamientos con PR #11 antes de integrar. No fusionar ambas propuestas a ciegas.
+- **PR #6 — conectividad:** rama `kernel/connectivity-foundation`; base de protocolos Ethernet/ARP/IPv4/UDP y fundamentos HCI Bluetooth, no un driver de red ni Internet funcional. Debe integrarse después de estabilizar el árbol base del kernel y continuar con NIC/DMA/DHCP/DNS/TCP/TLS.
+- **PR #10 — Eden ID y seguridad:** rama `security/defense-in-depth-v1`. Endurecimiento de URL/orígenes, OIDC y navegador integrado experimental. Los workflows de frontend, backend y host Windows finalizaron correctamente para el commit `51ef9620`; esto no sustituye despliegue TLS, revisión independiente ni prueba manual del host.
+- **PR #4 — sincronización y seguridad de cuenta:** revisar junto con PR #10 para evitar dos implementaciones incompatibles de sesiones, recuperación y dispositivos.
+- **PR #7 — plan de arquitectura:** conservar como referencia de alcance, pero actualizar sus dependencias cuando se integren los bloques.
+
+### Próximas puertas de aceptación obligatorias
+
+1. Unificar las ramas de kernel en un árbol de integración y ejecutar todo el workflow desde ese único commit.
+2. Conectar la tabla de procesos con tareas reales y conmutación de CR3; probar dos tareas Ring 3 concurrentes en QEMU BIOS y UEFI.
+3. Definir propiedad de marcos de datos, guard pages, recuperación de page faults en usercopy y ABI de syscalls versionado.
+4. Añadir almacenamiento con journal o copy-on-write y pruebas de interrupción/corrupción.
+5. Implementar drivers virtio-net y virtio-blk con DMA seguro; después DHCP, DNS, TCP, sockets y TLS.
+6. Diseñar modelo de capacidades y sandbox antes de habilitar aplicaciones externas.
+7. Desplegar Eden ID solo con TLS, recuperación verificada, MFA/passkeys y gestión de claves probada.
+8. Validar en equipos físicos compatibles; QEMU y la compilación Windows no demuestran compatibilidad con Chromebook ni hardware real.
+
+### Regla de integración
+
+No fusionar automáticamente PR #3, #6, #8, #10 u #11. Primero actualizar cada rama sobre una base común, resolver conflictos, ejecutar los workflows completos y revisar el diff combinado. Mantener `main` sin cambios hasta autorización explícita.
