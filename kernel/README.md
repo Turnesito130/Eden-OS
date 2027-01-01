@@ -91,3 +91,12 @@ make -C kernel iso LIMINE_DIR=/ruta/a/limine
 ```
 
 GitHub Actions ejecuta las pruebas unitarias, construye ELF e ISO híbrida y valida los arranques BIOS/UEFI y el disco ATA PIO en QEMU. Un resultado verde demuestra esas rutas concretas; no equivale a un sistema operativo de producción.
+
+
+## Endurecimiento del ciclo de vida de procesos (rama experimental)
+
+- El scheduler ya no reutiliza una tarea EXITED hasta que se haya liberado explícitamente su descriptor.
+- `edos_task_reap` solo limpia metadatos de tareas EXITED y no libera la pila, que sigue perteneciendo a quien la creó.
+- `edos_process_reap` rechaza tareas READY, BLOCKED o RUNNING y también identificadores que no existan en el scheduler. Solo libera tablas de usuario después de comprobar el estado EXITED.
+- `process_test.c` cubre rechazo de tareas activas/bloqueadas, transición explícita a EXITED, liberación de tablas y reutilización posterior del slot.
+- El workflow de kernel se habilita en ramas de trabajo y compila/ejecuta esta prueba. Pendiente comprobar Actions y los arranques QEMU/BIOS/UEFI de esta rama.
