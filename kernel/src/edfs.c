@@ -80,7 +80,13 @@ int edos_edfs_mount(edos_edfs_t *fs, edos_block_device_t *device) {
         if (entry[0] > 1U || (entry[0] && (read_u16(entry+27) > EDOS_EDFS_FILE_MAX || !entry[1]))) return 0;
         if (!entry[0]) continue;
         unsigned int n = 0;
-        while (n <= EDOS_EDFS_NAME_MAX && entry[1+n]) ++n;
+        while (n <= EDOS_EDFS_NAME_MAX && entry[1+n]) {
+            unsigned char ch = entry[1+n];
+            /* On-disk names must remain single path components and printable. */
+            if (ch == '/' || ch == '\\\\' || ch < 0x20U || ch == 0x7fU)
+                return 0;
+            ++n;
+        }
         if (!n || n > EDOS_EDFS_NAME_MAX) return 0;
         for (unsigned int j = i + 1U; j < EDOS_EDFS_MAX_FILES; ++j) {
             unsigned char *other = directory + j * EDFS_ENTRY_SIZE;
