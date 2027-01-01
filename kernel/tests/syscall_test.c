@@ -57,6 +57,8 @@ int main(void) {
         .opaque = &state
     };
     assert(edos_syscall_dispatch(EDOS_SYSCALL_GETPID, 0, 0, &context) == 42);
+    assert(edos_syscall_dispatch(EDOS_SYSCALL_GET_VERSION, 0, 0, &context) ==
+           EDOS_SYSCALL_ABI_VERSION);
     assert(edos_syscall_dispatch(EDOS_SYSCALL_WRITE,
         (ed_u64)(unsigned long long)message, 6, &context) == EDOS_SYSCALL_OK);
     assert(state.length == 6 && memcmp(state.output, "E.D-OS", 6) == 0);
