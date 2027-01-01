@@ -118,3 +118,8 @@ El montaje rechaza entradas de directorio activas con separadores de ruta, bytes
 ### Scheduler: identificadores resistentes al desbordamiento
 
 La asignación de IDs de tarea ahora busca un identificador que no esté asociado a ninguna tarea activa, incluso cuando el contador de 64 bits desborda y vuelve a empezar. La prueba fuerza el contador cerca de `UINT64_MAX` y verifica que no se reutilice el ID 1 mientras siga ocupado. Esto protege las referencias de procesos frente a una colisión tras un wraparound; no sustituye un mecanismo de sincronización SMP.
+
+
+### ABI de syscalls: consulta explícita de versión
+
+Se añade `EDOS_SYSCALL_GET_VERSION` (número 4) y la constante `EDOS_SYSCALL_ABI_VERSION = 1`. Los programas pueden consultar la versión antes de depender de llamadas concretas. Esto es un primer paso de compatibilidad; el ABI continúa experimental hasta documentar y congelar registros, validación de argumentos, errores, comportamiento de interrupción y compatibilidad entre versiones.
