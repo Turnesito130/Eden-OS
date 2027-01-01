@@ -129,6 +129,24 @@ internal sealed class EdenHostForm : Form
 
             SetGoogleBounds(message);
 
+            if (action == "back")
+            {
+                if (_googleView?.CoreWebView2?.CanGoBack == true)
+                    _googleView.CoreWebView2.GoBack();
+                return;
+            }
+            if (action == "forward")
+            {
+                if (_googleView?.CoreWebView2?.CanGoForward == true)
+                    _googleView.CoreWebView2.GoForward();
+                return;
+            }
+            if (action == "reload")
+            {
+                _googleView?.CoreWebView2?.Reload();
+                return;
+            }
+
             if (action == "show" || action == "navigate")
             {
                 await EnsureGoogleViewAsync();
