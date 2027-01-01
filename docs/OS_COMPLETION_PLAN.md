@@ -108,3 +108,17 @@ Este apartado complementa el inventario anterior. Las ramas son propuestas separ
 ### Regla de integración
 
 No fusionar automáticamente PR #3, #6, #8, #10 u #11. Primero actualizar cada rama sobre una base común, resolver conflictos, ejecutar los workflows completos y revisar el diff combinado. Mantener `main` sin cambios hasta autorización explícita.
+
+
+### Incrementos implementados después del inventario anterior — 2027-01-01
+
+En la rama `kernel/process-isolation-session-2027-01-01` se han añadido, además del trabajo de aislamiento ya descrito:
+
+- El estado `EXITED` es terminal; el scheduler rechaza intentos de volver a READY, RUNNING o BLOCKED.
+- Pruebas host verifican que el scheduler no reutiliza IDs activos cuando el contador de 64 bits desborda.
+- El montaje EDFS rechaza nombres de archivo corruptos con separadores de ruta, bytes de control, nombres sin terminador, duplicados o tamaños fuera de límite.
+- Se añadió `EDOS_SYSCALL_GET_VERSION` para consultar la versión experimental 1 del ABI.
+- La CI del endurecimiento EDFS/VFS y los arranques BIOS/UEFI en QEMU finalizó correctamente: runs 53171712153 y 53171717657.
+- Las validaciones del ID wraparound y de la nueva consulta de versión siguen pendientes de finalización en GitHub Actions.
+
+Estos incrementos no cierran las puertas de aceptación principales: no hay aún multitarea real de varios procesos Ring 3, journaling EDFS, SMP, drivers de red/USB, ni pruebas en hardware físico.
