@@ -201,7 +201,7 @@
         try {
           const candidate = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
           const parsed = new URL(candidate);
-          if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname.includes('.')) throw new Error('URL no válida');
+          if (parsed.protocol !== 'https:' || !parsed.hostname.includes('.') || parsed.username || parsed.password) throw new Error('Usa una dirección HTTPS válida, sin usuario ni contraseña.');
           destination = parsed.href;
           label = parsed.hostname;
         } catch (_) { status.textContent = 'La dirección no es válida. Usa una dirección http o https.'; return; }
@@ -259,8 +259,8 @@
         try {
           const candidate = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
           const parsed = new URL(candidate);
-          if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname.includes('.')) {
-            showStatus('La dirección no es válida.'); return;
+          if (parsed.protocol !== 'https:' || !parsed.hostname.includes('.') || parsed.username || parsed.password) {
+            showStatus('Usa una dirección HTTPS válida, sin usuario ni contraseña.'); return;
           }
           destination = parsed.href;
         } catch (_) { showStatus('No se reconoce esa dirección web.'); return; }
