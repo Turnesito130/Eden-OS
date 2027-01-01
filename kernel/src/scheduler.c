@@ -29,14 +29,28 @@ void edos_scheduler_init(edos_scheduler_t *s) {
     s->initialized = 1;
 }
 
+static ed_u64 allocate_task_id(edos_scheduler_t *s) {
+    /*
+     * IDs may wrap after a very long uptime. Never hand out an ID that is
+     * still attached to a live task, including when next_id wraps to 1.
+     */
+    for (unsigned int attempt = 0; attempt <= EDOS_SCHEDULER_MAX_TASKS; ++attempt) {
+        ed_u64 candidate = s->next_id;
+        if (!candidate) candidate = 1;
+        s->next_id = candidate + 1U;
+        if (!s->next_id) s->next_id = 1;
+        if (!find_task(s, candidate)) return candidate;
+    }
+    return 0;
+}
+
 ed_u64 edos_task_create(edos_scheduler_t *s, void (*entry)(void), void *stack) {
     if (!s || !s->initialized || !entry) return 0;
     for (unsigned int i = 0; i < EDOS_SCHEDULER_MAX_TASKS; ++i) {
         edos_task_t *t = &s->tasks[i];
-        if (t->state == EDOS_TASK_UNUSED || t->state == EDOS_TASK_EXITED) {
-            ed_u64 id = s->next_id++;
-            if (!id) id = s->next_id++;
-            if (!s->next_id) s->next_id = 1;
+        if (t->state == EDOS_TASK_UNUSED) {
+            ed_u64 id = allocate_task_id(s);
+            if (!id) return 0;
             t->id = id;
             t->entry = entry;
             t->stack = stack;
@@ -55,6 +69,12 @@ int edos_task_set_state(edos_scheduler_t *s, ed_u64 id, edos_task_state_t state)
         state < EDOS_TASK_READY || state > EDOS_TASK_EXITED) return 0;
     edos_task_t *task = find_task(s, id);
     if (!task) return 0;
+    /*
+     * EXITED is terminal. A dead task must be reaped and recreated with a
+     * fresh id; allowing READY/RUNNING here would resurrect stale contexts.
+     */
+    if (task->state == EDOS_TASK_EXITED && state != EDOS_TASK_EXITED)
+        return 0;
     if (state == EDOS_TASK_RUNNING) {
         for (unsigned int i = 0; i < EDOS_SCHEDULER_MAX_TASKS; ++i)
             if (s->tasks[i].id != id && s->tasks[i].state == EDOS_TASK_RUNNING)
@@ -64,6 +84,21 @@ int edos_task_set_state(edos_scheduler_t *s, ed_u64 id, edos_task_state_t state)
         s->current_id = 0;
     }
     task->state = state;
+    return 1;
+}
+
+int edos_task_reap(edos_scheduler_t *s, ed_u64 id) {
+    if (!s || !s->initialized || !id || s->current_id == id) return 0;
+    edos_task_t *task = find_task(s, id);
+    if (!task || task->state != EDOS_TASK_EXITED) return 0;
+    /* The stack remains owned by the creator; only scheduler metadata is cleared. */
+    task->id = 0;
+    task->state = EDOS_TASK_UNUSED;
+    task->entry = (void (*)(void))0;
+    task->stack = (void *)0;
+    task->context_ready = 0;
+    task->interrupt_frame = (void *)0;
+    task->interrupt_context_ready = 0;
     return 1;
 }
 

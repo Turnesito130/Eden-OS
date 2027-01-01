@@ -49,7 +49,7 @@ En la prueba ATA PIO se utilizó un disco virtual IDE de 16 MiB: lectura del sec
 - El dispatcher `WRITE` copia a un búfer del kernel en bloques de 256 bytes antes de llamar al callback, limitando el uso de pila y evitando entregar punteros de usuario directamente.
 - `edos_paging_release_user_tables` libera la raíz y las tablas privadas inferiores sin tocar los mapeos compartidos del kernel; los marcos de datos mapeados siguen siendo responsabilidad del llamador.
 
-**Límites:** sigue sin existir un ABI de syscalls estable, `copy_to_user`, recuperación ante page faults durante copias, planificador de procesos Ring 3, gestión completa de procesos ni validación de aislamiento entre múltiples procesos concurrentes. La copia de entrada validada y la prueba Ring 3 se ejecutaron correctamente en QEMU BIOS y UEFI en la ejecución 430.
+**Límites:** sigue sin existir un ABI de syscalls estable ni recuperación ante page faults durante copias; el scheduler de procesos Ring 3 y la gestión completa de procesos aún no están integrados. La prueba host ya valida dos espacios de usuario independientes, pero todavía falta ejecutar dos procesos Ring 3 reales en QEMU. La copia de entrada validada y la prueba Ring 3 se ejecutaron correctamente en QEMU BIOS y UEFI en la ejecución 430.
 
 ## Memoria virtual y fallos
 
@@ -91,3 +91,35 @@ make -C kernel iso LIMINE_DIR=/ruta/a/limine
 ```
 
 GitHub Actions ejecuta las pruebas unitarias, construye ELF e ISO híbrida y valida los arranques BIOS/UEFI y el disco ATA PIO en QEMU. Un resultado verde demuestra esas rutas concretas; no equivale a un sistema operativo de producción.
+
+
+## Endurecimiento del ciclo de vida de procesos (rama experimental)
+
+- El scheduler ya no reutiliza una tarea EXITED hasta que se haya liberado explícitamente su descriptor.
+- `edos_task_reap` solo limpia metadatos de tareas EXITED y no libera la pila, que sigue perteneciendo a quien la creó.
+- `edos_process_reap` rechaza tareas READY, BLOCKED o RUNNING y también identificadores que no existan en el scheduler. Solo libera tablas de usuario después de comprobar el estado EXITED.
+- `process_test.c` cubre rechazo de tareas activas/bloqueadas, transición explícita a EXITED, liberación de tablas y reutilización posterior del slot.
+- El workflow de kernel se habilita en ramas de trabajo y compila/ejecuta esta prueba. Pendiente comprobar Actions y los arranques QEMU/BIOS/UEFI de esta rama.
+
+
+La prueba host de proceso también verifica aislamiento de memoria: dos espacios de usuario mapean la misma dirección virtual a marcos físicos distintos, y una copia de memoria de A no puede leer ni modificar el marco privado de B. Esta comprobación es un test de biblioteca host, no una prueba de dos procesos Ring 3 en ejecución.
+
+
+### Endurecimiento adicional del ciclo de vida
+
+El scheduler trata `EXITED` como estado terminal: un proceso terminado no puede volver a `READY`, `RUNNING` ni `BLOCKED`. Para volver a ejecutar código se debe reapear el descriptor y crear una tarea nueva con un identificador nuevo. La prueba host de proceso cubre los intentos de resurrección antes de liberar recursos.
+
+
+### EDFS: validación de metadatos al montar
+
+El montaje rechaza entradas de directorio activas con separadores de ruta, bytes de control, nombres vacíos o no terminados, tamaños fuera de límite y nombres duplicados. Esto evita que metadatos corruptos conviertan un nombre de archivo en una ruta interpretable de forma distinta por el VFS. Las pruebas incluyen un registro manipulado con `/` y un registro válido de control. Sigue sin haber journal ni recuperación transaccional ante pérdida de energía.
+
+
+### Scheduler: identificadores resistentes al desbordamiento
+
+La asignación de IDs de tarea ahora busca un identificador que no esté asociado a ninguna tarea activa, incluso cuando el contador de 64 bits desborda y vuelve a empezar. La prueba fuerza el contador cerca de `UINT64_MAX` y verifica que no se reutilice el ID 1 mientras siga ocupado. Esto protege las referencias de procesos frente a una colisión tras un wraparound; no sustituye un mecanismo de sincronización SMP.
+
+
+### ABI de syscalls: consulta explícita de versión
+
+Se añade `EDOS_SYSCALL_GET_VERSION` (número 4) y la constante `EDOS_SYSCALL_ABI_VERSION = 1`. Los programas pueden consultar la versión antes de depender de llamadas concretas. Esto es un primer paso de compatibilidad; el ABI continúa experimental hasta documentar y congelar registros, validación de argumentos, errores, comportamiento de interrupción y compatibilidad entre versiones.

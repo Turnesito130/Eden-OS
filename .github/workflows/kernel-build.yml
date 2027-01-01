@@ -2,10 +2,10 @@ name: E.D-OS kernel build and boot test
 
 on:
   push:
-    branches: [arquitectura/0.1]
+    branches: ["**"]
     paths: ["kernel/**", ".github/workflows/kernel-build.yml"]
   pull_request:
-    branches: [arquitectura/0.1]
+    branches: ["**"]
     paths: ["kernel/**", ".github/workflows/kernel-build.yml"]
   workflow_dispatch:
 
@@ -56,6 +56,10 @@ jobs:
           /tmp/ed-os-scheduler-test
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include kernel/src/context.c kernel/src/context.S kernel/src/scheduler.c kernel/src/ipc.c kernel/tests/ipc_test.c -o /tmp/ed-os-ipc-test
           /tmp/ed-os-ipc-test
+      - name: Unit-test process lifecycle and safe reaping
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include kernel/src/context.c kernel/src/context.S kernel/src/scheduler.c kernel/src/paging.c kernel/src/process.c kernel/tests/process_test.c -o /tmp/ed-os-process-test
+          /tmp/ed-os-process-test
       - name: Unit-test syscall dispatcher
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include kernel/src/context.c kernel/src/context.S kernel/src/scheduler.c kernel/src/syscall.c kernel/tests/syscall_test.c -o /tmp/ed-os-syscall-test
