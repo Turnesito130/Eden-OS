@@ -27,6 +27,30 @@ int main(void) {
     assert(edos_edfs_read(&remounted, "kernel.log", output, sizeof(output)) == 0);
     storage[0] = 0;
     assert(!edos_edfs_mount(&remounted, &device));
+
+    /* Reject corrupted directory records that could smuggle path separators. */
+    unsigned char corrupt_storage[18U * 512U] = {0};
+    edos_block_device_t corrupt_device;
+    edos_ramdisk_t corrupt_disk;
+    assert(edos_ramdisk_init(&corrupt_device, &corrupt_disk,
+                             corrupt_storage, sizeof(corrupt_storage), 512U));
+    assert(edos_edfs_format(&corrupt_device));
+    corrupt_storage[512U] = 1U;       /* first directory entry: active */
+    corrupt_storage[513U] = 'x';
+    corrupt_storage[514U] = '/';      /* invalid path separator */
+    corrupt_storage[515U] = 'y';
+    corrupt_storage[516U] = 0;
+    assert(!edos_edfs_mount(&remounted, &corrupt_device));
+
+    /* A valid single-component name must still mount normally. */
+    assert(edos_edfs_format(&corrupt_device));
+    corrupt_storage[512U] = 1U;
+    corrupt_storage[513U] = 's';
+    corrupt_storage[514U] = 'a';
+    corrupt_storage[515U] = 'f';
+    corrupt_storage[516U] = 'e';
+    corrupt_storage[517U] = 0;
+    assert(edos_edfs_mount(&remounted, &corrupt_device));
     puts("EDFS_TESTS_OK");
     return 0;
 }
