@@ -103,3 +103,8 @@ GitHub Actions ejecuta las pruebas unitarias, construye ELF e ISO híbrida y val
 
 
 La prueba host de proceso también verifica aislamiento de memoria: dos espacios de usuario mapean la misma dirección virtual a marcos físicos distintos, y una copia de memoria de A no puede leer ni modificar el marco privado de B. Esta comprobación es un test de biblioteca host, no una prueba de dos procesos Ring 3 en ejecución.
+
+
+### Endurecimiento adicional del ciclo de vida
+
+El scheduler trata `EXITED` como estado terminal: un proceso terminado no puede volver a `READY`, `RUNNING` ni `BLOCKED`. Para volver a ejecutar código se debe reapear el descriptor y crear una tarea nueva con un identificador nuevo. La prueba host de proceso cubre los intentos de resurrección antes de liberar recursos.
