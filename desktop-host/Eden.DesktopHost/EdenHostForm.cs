@@ -207,7 +207,7 @@ internal sealed class EdenHostForm : Form
         // La superficie web solo navega a páginas web; nunca a esquemas locales o ejecutables.
         _googleView.CoreWebView2.NavigationStarting += (_, args) =>
         {
-            if (!IsHttpUrl(args.Uri))
+            if (!IsSafeWebUrl(args.Uri))
                 args.Cancel = true;
         };
     }
