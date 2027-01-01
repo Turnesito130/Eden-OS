@@ -60,6 +60,30 @@ int main(void) {
                               EDOS_PAGE_PRESENT | EDOS_PAGE_USER | EDOS_PAGE_WRITE));
     assert(allocated > allocated_before_map);
 
+    /* Two user roots may map the same VA to different private physical pages. */
+    edos_paging_space_t other_space;
+    assert(edos_paging_create_user_space(&other_space, &kernel_space));
+    const ed_u64 other_va = user_va + 4096ULL;
+    assert(edos_paging_map_4k(&other_space, user_va, 0xc000,
+                              EDOS_PAGE_PRESENT | EDOS_PAGE_USER | EDOS_PAGE_WRITE));
+    assert(edos_paging_map_4k(&other_space, other_va, 0xd000,
+                              EDOS_PAGE_PRESENT | EDOS_PAGE_USER | EDOS_PAGE_WRITE));
+    pages[11][0] = 0x41U;
+    pages[12][0] = 0x42U;
+    pages[13][0] = 0x43U;
+    unsigned char value_a = 0, value_b = 0;
+    assert(edos_paging_copy_from_user(&user_space, &value_a, user_va, 1));
+    assert(edos_paging_copy_from_user(&other_space, &value_b, user_va, 1));
+    assert(value_a == 0x41U && value_b == 0x42U);
+    /* A must not read B's second private page, even though B mapped it. */
+    assert(!edos_paging_copy_from_user(&user_space, &value_a, other_va, 1));
+    /* A write to A's mapping must not alter B's frame at the same virtual address. */
+    value_a = 0x55U;
+    assert(edos_paging_copy_to_user(&user_space, user_va, &value_a, 1));
+    assert(pages[11][0] == 0x55U && pages[12][0] == 0x42U);
+    assert(edos_paging_copy_from_user(&other_space, &value_b, user_va, 1));
+    assert(value_b == 0x42U);
+
     ed_u64 user_task = edos_task_create(&scheduler, dummy_task, (void *)2);
     assert(user_task && user_task != kernel_task);
     assert(edos_process_create(&table, user_task, &user_space, 1) == 0);
@@ -83,6 +107,8 @@ int main(void) {
     assert(!user_space.initialized);
     assert(!edos_process_find_by_task(&table, user_task));
     assert(!edos_task_set_state(&scheduler, user_task, EDOS_TASK_READY));
+    assert(edos_paging_release_user_tables(&other_space, free_page, 0));
+    assert(!other_space.initialized);
     ed_u64 recycled_task = edos_task_create(&scheduler, dummy_task, (void *)3);
     assert(recycled_task && recycled_task != user_task);
     assert(edos_scheduler_validate(&scheduler));
