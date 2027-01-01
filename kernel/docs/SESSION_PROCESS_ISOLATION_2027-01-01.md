@@ -58,13 +58,13 @@ Result: `PROCESS_TESTS_OK` (exit 0). This does not rerun the QEMU BIOS/UEFI smok
 
 ### Stretch
 
-- [ ] Isolation test: process A cannot `copy_from_user` from process B's private pages.
+- [x] Host isolation test: two independent user roots map the same virtual address to different physical pages; one root cannot read the other root's extra page, and a write in A leaves B unchanged.
 - [ ] Wire the Ring 3 smoke path to `edos_process_create` / `edos_process_reap`.
 - [ ] Updated score justification after CI evidence.
 
 ## Next concrete code step
 
-1. Host test with two user spaces: copy from the other process's private VA must fail.
-2. Only then attach the descriptor to the existing Ring 3 smoke path.
+1. Attach the process descriptor to the existing Ring 3 smoke path.
+2. Add a QEMU test with two actual Ring 3 processes and verify that each runs under its own CR3.
 
 **Kernel score remains about 4.5 / 10** until the isolation test and CI evidence exist. The new code is a foundation, not a finished process model.
