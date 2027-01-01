@@ -29,14 +29,28 @@ void edos_scheduler_init(edos_scheduler_t *s) {
     s->initialized = 1;
 }
 
+static ed_u64 allocate_task_id(edos_scheduler_t *s) {
+    /*
+     * IDs may wrap after a very long uptime. Never hand out an ID that is
+     * still attached to a live task, including when next_id wraps to 1.
+     */
+    for (unsigned int attempt = 0; attempt <= EDOS_SCHEDULER_MAX_TASKS; ++attempt) {
+        ed_u64 candidate = s->next_id;
+        if (!candidate) candidate = 1;
+        s->next_id = candidate + 1U;
+        if (!s->next_id) s->next_id = 1;
+        if (!find_task(s, candidate)) return candidate;
+    }
+    return 0;
+}
+
 ed_u64 edos_task_create(edos_scheduler_t *s, void (*entry)(void), void *stack) {
     if (!s || !s->initialized || !entry) return 0;
     for (unsigned int i = 0; i < EDOS_SCHEDULER_MAX_TASKS; ++i) {
         edos_task_t *t = &s->tasks[i];
         if (t->state == EDOS_TASK_UNUSED) {
-            ed_u64 id = s->next_id++;
-            if (!id) id = s->next_id++;
-            if (!s->next_id) s->next_id = 1;
+            ed_u64 id = allocate_task_id(s);
+            if (!id) return 0;
             t->id = id;
             t->entry = entry;
             t->stack = stack;
