@@ -65,6 +65,8 @@ ed_u64 edos_syscall_dispatch(ed_u64 number, ed_u64 arg0, ed_u64 arg1,
     case EDOS_SYSCALL_GETPID:
         return context->pid ? context->pid :
             (context->scheduler ? context->scheduler->current_id : 0);
+    case EDOS_SYSCALL_GET_VERSION:
+        return EDOS_SYSCALL_ABI_VERSION;
     default:
         return EDOS_SYSCALL_ENOSYS;
     }
