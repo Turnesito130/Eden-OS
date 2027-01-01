@@ -49,7 +49,7 @@ En la prueba ATA PIO se utilizó un disco virtual IDE de 16 MiB: lectura del sec
 - El dispatcher `WRITE` copia a un búfer del kernel en bloques de 256 bytes antes de llamar al callback, limitando el uso de pila y evitando entregar punteros de usuario directamente.
 - `edos_paging_release_user_tables` libera la raíz y las tablas privadas inferiores sin tocar los mapeos compartidos del kernel; los marcos de datos mapeados siguen siendo responsabilidad del llamador.
 
-**Límites:** sigue sin existir un ABI de syscalls estable, `copy_to_user`, recuperación ante page faults durante copias, planificador de procesos Ring 3, gestión completa de procesos ni validación de aislamiento entre múltiples procesos concurrentes. La copia de entrada validada y la prueba Ring 3 se ejecutaron correctamente en QEMU BIOS y UEFI en la ejecución 430.
+**Límites:** sigue sin existir un ABI de syscalls estable ni recuperación ante page faults durante copias; el scheduler de procesos Ring 3 y la gestión completa de procesos aún no están integrados. La prueba host ya valida dos espacios de usuario independientes, pero todavía falta ejecutar dos procesos Ring 3 reales en QEMU. La copia de entrada validada y la prueba Ring 3 se ejecutaron correctamente en QEMU BIOS y UEFI en la ejecución 430.
 
 ## Memoria virtual y fallos
 
@@ -100,3 +100,6 @@ GitHub Actions ejecuta las pruebas unitarias, construye ELF e ISO híbrida y val
 - `edos_process_reap` rechaza tareas READY, BLOCKED o RUNNING y también identificadores que no existan en el scheduler. Solo libera tablas de usuario después de comprobar el estado EXITED.
 - `process_test.c` cubre rechazo de tareas activas/bloqueadas, transición explícita a EXITED, liberación de tablas y reutilización posterior del slot.
 - El workflow de kernel se habilita en ramas de trabajo y compila/ejecuta esta prueba. Pendiente comprobar Actions y los arranques QEMU/BIOS/UEFI de esta rama.
+
+
+La prueba host de proceso también verifica aislamiento de memoria: dos espacios de usuario mapean la misma dirección virtual a marcos físicos distintos, y una copia de memoria de A no puede leer ni modificar el marco privado de B. Esta comprobación es un test de biblioteca host, no una prueba de dos procesos Ring 3 en ejecución.
