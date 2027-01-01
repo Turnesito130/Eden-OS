@@ -55,6 +55,12 @@ int edos_task_set_state(edos_scheduler_t *s, ed_u64 id, edos_task_state_t state)
         state < EDOS_TASK_READY || state > EDOS_TASK_EXITED) return 0;
     edos_task_t *task = find_task(s, id);
     if (!task) return 0;
+    /*
+     * EXITED is terminal. A dead task must be reaped and recreated with a
+     * fresh id; allowing READY/RUNNING here would resurrect stale contexts.
+     */
+    if (task->state == EDOS_TASK_EXITED && state != EDOS_TASK_EXITED)
+        return 0;
     if (state == EDOS_TASK_RUNNING) {
         for (unsigned int i = 0; i < EDOS_SCHEDULER_MAX_TASKS; ++i)
             if (s->tasks[i].id != id && s->tasks[i].state == EDOS_TASK_RUNNING)
