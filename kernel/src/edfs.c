@@ -83,7 +83,7 @@ int edos_edfs_mount(edos_edfs_t *fs, edos_block_device_t *device) {
         while (n <= EDOS_EDFS_NAME_MAX && entry[1+n]) {
             unsigned char ch = entry[1+n];
             /* On-disk names must remain single path components and printable. */
-            if (ch == '/' || ch == '\\\\' || ch < 0x20U || ch == 0x7fU)
+            if (ch == '/' || ch == '\\' || ch < 0x20U || ch == 0x7fU)
                 return 0;
             ++n;
         }
