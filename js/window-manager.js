@@ -149,6 +149,8 @@
       status.textContent = 'Navegador integrado de Eden. Solo se permiten páginas HTTPS; los permisos de sitios están bloqueados por defecto.';
     } else if (nativeSurface) {
       nativeSurface.hidden = true;
+      root.querySelectorAll('[data-google-action]').forEach(button => { button.hidden = true; });
+      if (!compact) status.textContent = 'En este dispositivo, los sitios se abren en el navegador del sistema.';
     }
     const HISTORY_KEY = 'eden-google-recent-v1';
     let history = [];
@@ -212,7 +214,7 @@
           if (parsed.protocol !== 'https:' || !parsed.hostname.includes('.') || parsed.username || parsed.password) throw new Error('Usa una dirección HTTPS válida, sin usuario ni contraseña.');
           destination = parsed.href;
           label = parsed.hostname;
-        } catch (_) { status.textContent = 'La dirección no es válida. Usa una dirección http o https.'; return; }
+        } catch (_) { status.textContent = 'La dirección no es válida. Usa una dirección HTTPS.'; return; }
       } else if (/^https?:\/\//i.test(raw)) {
         destination = raw;
       } else {
