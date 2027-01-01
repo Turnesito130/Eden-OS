@@ -69,8 +69,20 @@ internal sealed class EdenHostForm : Form
                 : configuredUrl.Trim();
 
             if (!Uri.TryCreate(startUrl, UriKind.Absolute, out var uri) ||
-                (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
-                throw new InvalidOperationException("EDEN_OS_URL debe ser una dirección HTTP o HTTPS válida.");
+                (!IsSafeWebUrl(uri.AbsoluteUri) &&
+                 !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback && string.IsNullOrEmpty(uri.UserInfo))))
+                throw new InvalidOperationException("EDEN_OS_URL debe ser HTTPS (HTTP solo se permite en localhost durante desarrollo).");
+
+            // The desktop shell must not be navigated away to an arbitrary website or local scheme.
+            var appOrigin = uri.GetLeftPart(UriPartial.Authority);
+            _desktopView.CoreWebView2.NavigationStarting += (_, args) =>
+            {
+                if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var target) ||
+                    !string.Equals(target.GetLeftPart(UriPartial.Authority), appOrigin, StringComparison.OrdinalIgnoreCase) ||
+                    (!IsSafeWebUrl(target.AbsoluteUri) &&
+                     !(target.Scheme == Uri.UriSchemeHttp && target.IsLoopback && string.IsNullOrEmpty(target.UserInfo))))
+                    args.Cancel = true;
+            };
 
             _desktopView.CoreWebView2.Navigate(uri.AbsoluteUri);
         }
@@ -126,7 +138,7 @@ internal sealed class EdenHostForm : Form
                 if (message.TryGetProperty("url", out var urlValue))
                 {
                     var url = urlValue.GetString();
-                    if (IsHttpUrl(url) && _googleView?.CoreWebView2 is not null)
+                    if (IsSafeWebUrl(url) && _googleView?.CoreWebView2 is not null)
                         _googleView.CoreWebView2.Navigate(url!);
                 }
             }
@@ -176,11 +188,19 @@ internal sealed class EdenHostForm : Form
         _googleView.CoreWebView2.Settings.IsStatusBarEnabled = false;
         _googleView.CoreWebView2.Settings.IsZoomControlEnabled = true;
 
+        // Camera, microphone, location and notifications stay denied until Eden
+        // has a real per-site permission UI and a persistent user grant model.
+        _googleView.CoreWebView2.PermissionRequested += (_, args) =>
+        {
+            args.State = CoreWebView2PermissionState.Deny;
+            args.Handled = true;
+        };
+
         // Los enlaces que piden una ventana nueva continúan dentro de la superficie de Google.
         _googleView.CoreWebView2.NewWindowRequested += (_, args) =>
         {
             args.Handled = true;
-            if (IsHttpUrl(args.Uri))
+            if (IsSafeWebUrl(args.Uri))
                 _googleView.CoreWebView2.Navigate(args.Uri);
         };
 
@@ -192,9 +212,11 @@ internal sealed class EdenHostForm : Form
         };
     }
 
-    private static bool IsHttpUrl(string? value)
+    private static bool IsSafeWebUrl(string? value)
     {
         return Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-               (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+               uri.Scheme == Uri.UriSchemeHttps &&
+               string.IsNullOrEmpty(uri.UserInfo) &&
+               !string.IsNullOrWhiteSpace(uri.Host);
     }
 }
