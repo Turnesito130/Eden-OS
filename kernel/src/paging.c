@@ -23,6 +23,30 @@ static void clear_table(ed_u64 *table) {
     for (unsigned int i = 0; i < PAGE_ENTRIES; ++i) table[i] = 0;
 }
 
+/*
+ * Page-table edits do not become effective for translations already cached by
+ * the CPU. Flush the edited page when this address space is the active CR3.
+ * Hosted unit tests use synthetic page tables and must not execute privileged
+ * CR3/INVLPG instructions. This is a local-CPU flush; SMP shootdowns are not
+ * implemented until Eden-OS has a multiprocessor scheduler.
+ */
+static void invalidate_tlb_if_active(const edos_paging_space_t *space,
+                                     ed_u64 virtual_address) {
+#if defined(__STDC_HOSTED__) && __STDC_HOSTED__
+    (void)space;
+    (void)virtual_address;
+#else
+    ed_u64 active_cr3 = 0;
+    __asm__ volatile("mov %%cr3, %0" : "=r"(active_cr3));
+    if ((active_cr3 & EDOS_PAGE_ADDRESS_MASK) ==
+        (space->root_physical & EDOS_PAGE_ADDRESS_MASK)) {
+        __asm__ volatile("invlpg (%0)" ::
+                         "r"((void *)(unsigned long long)virtual_address) :
+                         "memory");
+    }
+#endif
+}
+
 int edos_paging_init(edos_paging_space_t *space,
                      edos_paging_alloc_fn alloc_page,
                      edos_paging_phys_to_virt_fn phys_to_virt,
@@ -146,6 +170,7 @@ int edos_paging_map_4k(edos_paging_space_t *space, ed_u64 va,
     unsigned int leaf = (unsigned int)((va >> 12) & 0x1ffULL);
     if (table[leaf] & EDOS_PAGE_PRESENT) return 0;
     table[leaf] = pa | flags;
+    invalidate_tlb_if_active(space, va);
     return 1;
 }
 
@@ -197,6 +222,7 @@ int edos_paging_unmap_4k(edos_paging_space_t *space, ed_u64 va,
     if (!(*leaf & EDOS_PAGE_PRESENT)) return 0;
     if (physical_out) *physical_out = *leaf & EDOS_PAGE_ADDRESS_MASK;
     *leaf = 0;
+    invalidate_tlb_if_active(space, va);
     return 1;
 }
 
