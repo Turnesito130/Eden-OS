@@ -1,6 +1,6 @@
 # Eden-OS — kernel propio x86-64
 
-Eden-OS utiliza un kernel propio. Limine es el bootloader; Linux se estudia como referencia, no se copia como kernel de E.D-OS.
+Eden-OS utiliza un kernel propio. Limine es el bootloader; Linux se estudia como referencia, no se copia como kernel de Eden-OS.
 
 ## Verificación confirmada
 
@@ -56,7 +56,9 @@ En la prueba ATA PIO se utilizó un disco virtual IDE de 16 MiB: lectura del sec
 - Tablas x86-64 de cuatro niveles, traducción, mapeo y desmapeo de páginas de 4 KiB.
 - Creación de espacios de usuario con PML4 independiente, mitad inferior privada y mitad superior del kernel compartida como supervisor.
 - Se rechazan mapeos USER en la mitad alta y las operaciones de map/unmap sobre la mitad del kernel compartida.
-- Prueba QEMU adopta el CR3 de Limine, mapea una dirección libre, verifica un alias físico, desmapea e invalida TLB con `invlpg`.
+- `edos_paging_map_4k` y `edos_paging_unmap_4k` invalidan automáticamente la traducción local cuando modifican el CR3 activo; la prueba QEMU verifica el mapeo, el alias físico, el desmapeo y el page fault posterior sin `invlpg` manual.
+
+**Límite:** la invalidación es local a la CPU actual. No existe todavía TLB shootdown entre CPU, porque SMP aún no está implementado.
 - Page fault controlado registra vector, error, RIP y CR2.
 
 **Límites:** el espacio de usuario separado solo se utiliza en la prueba de humo; no hay todavía un ciclo de vida completo de procesos ni gestión automática de propiedad de marcos de datos. El page fault es diagnóstico; no hay recuperación ni demanda de páginas.
