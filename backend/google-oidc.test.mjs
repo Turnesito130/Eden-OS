@@ -69,7 +69,7 @@ import { generateKeyPairSync, createPublicKey, sign as signJwt } from "node:cryp
 
 const signingKeys = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const signingJwk = {
-  ...createPublicKey(signingKeys.publicKey).export({ format: "jwk" }),
+  ...signingKeys.publicKey.export({ format: "jwk" }),
   kid: "eden-oidc-test-key", kty: "RSA", use: "sig", alg: "RS256"
 };
 const jwksFetch = async () => ({
