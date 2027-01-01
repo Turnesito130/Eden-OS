@@ -41,8 +41,14 @@ int main(void) {
     assert(edos_process_create(&table, kernel_task, 0, 0) < 0);
     assert(edos_process_find_by_task(&table, kernel_task)->task_id == kernel_task);
     assert(!edos_process_find_by_task(&table, kernel_task)->owns_user_space);
+    /* READY/BLOCKED are not exits and must not be reaped. */
+    assert(!edos_process_reap(&table, &scheduler, kernel_task, 0, 0));
+    assert(edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_BLOCKED));
+    assert(!edos_process_reap(&table, &scheduler, kernel_task, 0, 0));
+    assert(edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_EXITED));
     assert(edos_process_reap(&table, &scheduler, kernel_task, 0, 0));
     assert(!edos_process_find_by_task(&table, kernel_task));
+    assert(!edos_task_set_state(&scheduler, kernel_task, EDOS_TASK_READY));
     assert(!edos_process_reap(&table, &scheduler, kernel_task, 0, 0));
 
     edos_paging_space_t kernel_space, user_space;
@@ -64,12 +70,21 @@ int main(void) {
     assert(edos_process_find_by_task(&table, user_task));
     assert(user_space.initialized);
     assert(edos_task_set_state(&scheduler, user_task, EDOS_TASK_READY));
+    assert(!edos_process_reap(&table, &scheduler, user_task, free_page, 0));
+    assert(user_space.initialized && edos_process_find_by_task(&table, user_task));
+    assert(edos_task_set_state(&scheduler, user_task, EDOS_TASK_BLOCKED));
+    assert(!edos_process_reap(&table, &scheduler, user_task, free_page, 0));
+    assert(user_space.initialized);
+    assert(edos_task_set_state(&scheduler, user_task, EDOS_TASK_EXITED));
 
     freed_pages = 0;
     assert(edos_process_reap(&table, &scheduler, user_task, free_page, 0));
     assert(freed_pages >= 4U);
     assert(!user_space.initialized);
     assert(!edos_process_find_by_task(&table, user_task));
+    assert(!edos_task_set_state(&scheduler, user_task, EDOS_TASK_READY));
+    ed_u64 recycled_task = edos_task_create(&scheduler, dummy_task, (void *)3);
+    assert(recycled_task && recycled_task != user_task);
     assert(edos_scheduler_validate(&scheduler));
 
     puts("PROCESS_TESTS_OK");
