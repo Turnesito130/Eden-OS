@@ -76,11 +76,20 @@ footer{font-size:10px;color:#a1a8b1;text-align:center;padding:20px}
 <script>
 (() => {
 'use strict';
-let token = null, account = null, devices = [], googleOnboardingToken = null;
+let token = null, account = null, devices = [], googleOnboardingToken = null, googlePopup = null;
 let appCapabilities = [], appPermissionGrants = [];
 let pairingPollTimer = null, pairingExpiresAt = 0;
 const $ = id => document.getElementById(id);
-const api = () => $('api').value.trim().replace(/\/$/, '');
+const api = () => {
+  const raw = $('api').value.trim();
+  if (!raw) throw new Error('Introduce la dirección HTTPS de la API.');
+  let parsed;
+  try { parsed = new URL(raw); } catch { throw new Error('La dirección de la API no es válida.'); }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error('La API debe usar HTTPS y no puede incluir credenciales, parámetros ni fragmentos.');
+  }
+  return parsed.href.replace(/\/+$/, '');
+};
 const show = (id, visible) => $(id).classList.toggle('hidden', !visible);
 const status = (id, message) => { $(id).textContent = message; };
 function syncQueueStorageKey() { return 'ed-os-sync-pending-v1:' + account.id; }
@@ -160,7 +169,16 @@ async function call(path, options = {}, auth = true) {
   return { response, data };
 }
 function enter(data) {
-  token = data.session.token; account = data.account;
+  const sessionToken = data?.session?.token;
+  const expiresAt = Date.parse(data?.session?.expiresAt || '');
+  const identity = data?.account;
+  if (typeof sessionToken !== 'string' || !/^[A-Za-z0-9_-]{40,100}$/.test(sessionToken) ||
+      !Number.isFinite(expiresAt) || expiresAt <= Date.now() ||
+      !identity || (typeof identity.id !== 'string' && typeof identity.id !== 'number') ||
+      typeof identity.email !== 'string' || identity.email.length > 254 || !identity.email.includes('@')) {
+    throw new Error('La respuesta de autenticación no tiene un formato de sesión válido.');
+  }
+  token = sessionToken; account = identity;
   $('identity').textContent = account.email || account.id;
   show('auth', false); show('dashboard', true); show('pair', true); show('sync', true); show('cloud', true); show('security', true);
   refresh();
@@ -201,26 +219,36 @@ $('login').onclick=()=>auth('login');
 $('register').onclick=()=>auth('register');
 $('googleLogin').onclick=()=>{
   try {
-    if(!api() || !/^https:\/\//i.test(api())) throw new Error('Introduce primero la dirección HTTPS de la API.');
-    const popup=window.open(api()+'/v1/auth/google/start','eden-google-auth','popup,width=520,height=680');
-    if(!popup) throw new Error('El navegador ha bloqueado la ventana. Permite ventanas emergentes para Eden.');
+    const endpoint = new URL('/v1/auth/google/start', api()).href;
+    googlePopup=window.open(endpoint,'eden-google-auth','popup,width=520,height=680');
+    if(!googlePopup) throw new Error('El navegador ha bloqueado la ventana. Permite ventanas emergentes para Eden.');
     status('authStatus','Completa la verificación de Google en la ventana abierta.');
-  } catch(e) { status('authStatus',e.message); }
+  } catch(e) { googlePopup=null; status('authStatus',e.message); }
 };
 window.addEventListener('message',event=>{
   let expectedOrigin;
   try { expectedOrigin=new URL(api()).origin; } catch { return; }
-  if(event.origin!==expectedOrigin || !event.data || typeof event.data.type!=='string') return;
-  if(event.data.type==='eden-auth-success' && event.data.data) {
+  // Accept messages only from the exact API origin and the popup opened by this page.
+  if(!googlePopup || event.source!==googlePopup || event.origin!==expectedOrigin ||
+     !event.data || typeof event.data.type!=='string') return;
+  if(event.data.type==='eden-auth-success') {
+    googlePopup=null;
     googleOnboardingToken=null; show('googleOnboarding',false);
-    enter(event.data.data); status('authStatus','Has iniciado sesión con tu Eden ID.');
-  } else if(event.data.type==='eden-google-onboarding' && typeof event.data.onboardingToken==='string') {
+    try { enter(event.data.data); status('authStatus','Has iniciado sesión con tu Eden ID.'); }
+    catch(e) { status('authStatus',e.message); }
+  } else if(event.data.type==='eden-google-onboarding' &&
+            typeof event.data.onboardingToken==='string' &&
+            /^[A-Za-z0-9_-]{40,100}$/.test(event.data.onboardingToken) &&
+            typeof event.data.email==='string' && event.data.email.length<=254) {
+    googlePopup=null;
     googleOnboardingToken=event.data.onboardingToken;
-    if(event.data.email) $('email').value=event.data.email;
+    $('email').value=event.data.email;
     show('googleOnboarding',true);
     status('authStatus','Correo verificado. Crea ahora tu contraseña independiente de Eden.');
   } else if(event.data.type==='eden-auth-error') {
-    status('authStatus',event.data.error||'No se pudo completar el acceso con Google.');
+    googlePopup=null;
+    status('authStatus',typeof event.data.error==='string'
+      ? event.data.error.slice(0,240) : 'No se pudo completar el acceso con Google.');
   }
 });
 $('completeGoogleOnboarding').onclick=async()=>{
